@@ -300,6 +300,7 @@ pub enum FrameFormat {
     GRAY,
     RAWRGB,
     RAWBGR,
+    BGRA,
 }
 
 impl Display for FrameFormat {
@@ -323,6 +324,9 @@ impl Display for FrameFormat {
             FrameFormat::NV12 => {
                 write!(f, "NV12")
             }
+            FrameFormat::BGRA => {
+                write!(f, "BGRA")
+            }
         }
     }
 }
@@ -337,6 +341,7 @@ impl FromStr for FrameFormat {
             "RAWRGB" => Ok(FrameFormat::RAWRGB),
             "RAWBGR" => Ok(FrameFormat::RAWBGR),
             "NV12" => Ok(FrameFormat::NV12),
+            "BGRA" => Ok(FrameFormat::BGRA),
             _ => Err(NokhwaError::StructureError {
                 structure: "FrameFormat".to_string(),
                 error: format!("No match for {s}"),
@@ -355,6 +360,7 @@ pub const fn frame_formats() -> &'static [FrameFormat] {
         FrameFormat::GRAY,
         FrameFormat::RAWRGB,
         FrameFormat::RAWBGR,
+        FrameFormat::BGRA,
     ]
 }
 
@@ -367,6 +373,7 @@ pub const fn color_frame_formats() -> &'static [FrameFormat] {
         FrameFormat::NV12,
         FrameFormat::RAWRGB,
         FrameFormat::RAWBGR,
+        FrameFormat::BGRA,
     ]
 }
 

@@ -87,6 +87,10 @@ impl FormatDecoder for RgbFormat {
                 Ok(rgb)
             }
             FrameFormat::NV12 => nv12_to_rgb(resolution, data, false),
+            FrameFormat::BGRA => Ok(data
+                .chunks_exact(4)
+                .flat_map(|x| [x[2], x[1], x[0]])
+                .collect()),
         }
     }
 
@@ -123,6 +127,18 @@ impl FormatDecoder for RgbFormat {
             }
             FrameFormat::RAWBGR => buf_bgr_to_rgb(resolution, data, dest),
             FrameFormat::NV12 => buf_nv12_to_rgb(resolution, data, dest, false),
+            FrameFormat::BGRA => {
+                data.chunks_exact(4).enumerate().for_each(|(idx, px)| {
+                    let index = idx * 3;
+                    if dest.len() < index + 3 {
+                        return;
+                    }
+                    dest[index] = px[2];
+                    dest[index + 1] = px[1];
+                    dest[index + 2] = px[0];
+                });
+                Ok(())
+            }
         }
     }
 }
@@ -166,6 +182,10 @@ impl FormatDecoder for RgbAFormat {
                 .flat_map(|x| [x[2], x[1], x[0], 255])
                 .collect()),
             FrameFormat::NV12 => nv12_to_rgb(resolution, data, true),
+            FrameFormat::BGRA => Ok(data
+                .chunks_exact(4)
+                .flat_map(|x| [x[2], x[1], x[0], x[3]])
+                .collect()),
         }
     }
 
@@ -219,6 +239,16 @@ impl FormatDecoder for RgbAFormat {
                 Ok(())
             }
             FrameFormat::NV12 => buf_nv12_to_rgb(resolution, data, dest, true),
+            FrameFormat::BGRA => {
+                data.chunks_exact(4).enumerate().for_each(|(idx, px)| {
+                    let index = idx * 4;
+                    dest[index] = px[2];
+                    dest[index + 1] = px[1];
+                    dest[index + 2] = px[0];
+                    dest[index + 3] = px[3];
+                });
+                Ok(())
+            }
         }
     }
 }
@@ -282,6 +312,10 @@ impl FormatDecoder for LumaFormat {
                 .chunks(3)
                 .map(|px| ((i32::from(px[2]) + i32::from(px[1]) + i32::from(px[0])) / 3) as u8)
                 .collect()),
+            FrameFormat::BGRA => Ok(data
+                .chunks_exact(4)
+                .map(|px| ((i32::from(px[0]) + i32::from(px[1]) + i32::from(px[2])) / 3) as u8)
+                .collect()),
         }
     }
 
@@ -315,6 +349,11 @@ impl FormatDecoder for LumaFormat {
             FrameFormat::RAWBGR => Err(NokhwaError::ProcessFrameError {
                 src: fcc,
                 destination: "BGR => Luma".to_string(),
+                error: "Conversion Error".to_string(),
+            }),
+            FrameFormat::BGRA => Err(NokhwaError::ProcessFrameError {
+                src: fcc,
+                destination: "BGRA => Luma".to_string(),
                 error: "Conversion Error".to_string(),
             }),
         }
@@ -381,6 +420,13 @@ impl FormatDecoder for LumaAFormat {
                 destination: "BGR => LumaA".to_string(),
                 error: "Conversion Error".to_string(),
             }),
+            FrameFormat::BGRA => Ok(data
+                .chunks_exact(4)
+                .flat_map(|px| {
+                    let luma = ((i32::from(px[0]) + i32::from(px[1]) + i32::from(px[2])) / 3) as u8;
+                    [luma, px[3]]
+                })
+                .collect()),
         }
     }
 
@@ -437,6 +483,11 @@ impl FormatDecoder for LumaAFormat {
             FrameFormat::RAWBGR => Err(NokhwaError::ProcessFrameError {
                 src: fcc,
                 destination: "BGR => LumaA".to_string(),
+                error: "Conversion Error".to_string(),
+            }),
+            FrameFormat::BGRA => Err(NokhwaError::ProcessFrameError {
+                src: fcc,
+                destination: "BGRA => LumaA".to_string(),
                 error: "Conversion Error".to_string(),
             }),
         }
